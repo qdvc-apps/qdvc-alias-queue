@@ -146,11 +146,19 @@ Wireless debugging, tap "Pair device with pairing code", and type the code the
 script asks for. After that, the phone is found on the network by itself
 whenever wireless debugging is on and both are on the same Wi-Fi. Reinstalling
 keeps the app's data. See `scripts/build-app.sh --help` for the other options
-(`--serial` for a USB phone or emulator, `--pair`, `--no-launch`, `--clean`).
+(`--serial` for a USB phone or emulator, `--java-home`, `--pair`, `--no-launch`,
+`--clean`).
 The script finds the Android SDK and a JDK 17 or later (a full JDK with
 `javac`, not just a Java runtime): `JAVA_HOME` if that is one, otherwise
-Android Studio's bundled JDK, otherwise the newest JDK installed. It runs on
-macOS and Linux (including macOS's bash 3.2).
+Android Studio's bundled JDK, otherwise the newest JDK installed. To choose
+one yourself, pass `--java-home`; it takes priority over `JAVA_HOME`, and a
+folder that isn't a JDK 17+ is refused with the reason rather than replaced:
+
+```sh
+scripts/build-app.sh --install --java-home ~/android-studio/jbr
+```
+
+It runs on macOS and Linux (including macOS's bash 3.2).
 
 Unit tests: `./gradlew test`.
 

@@ -1,0 +1,25 @@
+# Gradle and Android build output
+.gradle/
+build/
+.kotlin/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Machine-specific: local.properties holds this computer's Android SDK path
+local.properties
+
+# IDEs and operating systems
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Signing keys never belong in the repository
+*.jks
+*.keystore
+
+# Icon generator output and Python caches (see design/icon/README.md)
+/design/icon/out/
+__pycache__/

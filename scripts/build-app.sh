@@ -12,6 +12,10 @@
 #   -s, --serial ID     Install on this device instead (an adb serial, or the
 #                       phone's IP:port from the Wireless debugging screen).
 #                       Use this for a USB phone or an emulator.
+#   -j, --java-home DIR Build with the JDK in DIR (17 or later, with javac), for
+#                       example Android Studio's bundled one:
+#                         --java-home ~/android-studio/jbr
+#                       Takes priority over the JAVA_HOME environment variable.
 #       --pair          Pair this computer with a phone first (implies --install).
 #       --no-launch     Don't open the app after installing.
 #       --clean         Clean before building.
@@ -24,8 +28,9 @@
 #
 # Installing replaces the app and keeps its data. The script finds the Android
 # SDK (ANDROID_HOME, ANDROID_SDK_ROOT, local.properties, or the usual install
-# folders) and a JDK 17 or later: JAVA_HOME if that is one, else Android
-# Studio's bundled JDK, else the newest other JDK installed.
+# folders) and a JDK 17 or later: the one given with --java-home, else
+# JAVA_HOME if that is one, else Android Studio's bundled JDK, else the newest
+# other JDK installed.
 
 # Written for bash 3.2 (macOS's /bin/bash) as well as Linux: no associative
 # arrays, no mapfile, no ${var,,}, and no "${empty_array[@]}" under set -u.
@@ -59,6 +64,7 @@ SERIAL=""
 FORCE_PAIR=0
 LAUNCH=1
 CLEAN=0
+JAVA_HOME_ARG=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -66,6 +72,10 @@ while [ $# -gt 0 ]; do
         -s|--serial)
             [ $# -ge 2 ] || die "$1 needs a device id or IP:port."
             SERIAL="$2"; INSTALL=1; shift ;;
+        -j|--java-home)
+            [ $# -ge 2 ] || die "$1 needs a folder: the JDK's home, which contains bin/javac."
+            JAVA_HOME_ARG="$2"; shift ;;
+        --java-home=*) JAVA_HOME_ARG="${1#--java-home=}" ;;
         --pair) FORCE_PAIR=1; INSTALL=1 ;;
         --no-launch) LAUNCH=0 ;;
         --clean) CLEAN=1 ;;
@@ -216,23 +226,64 @@ else
 writes local.properties), or set ANDROID_HOME to the SDK folder."
 fi
 
-if [ -n "${JAVA_HOME:-}" ] && ! usable_jdk "$JAVA_HOME"; then
-    warn "JAVA_HOME ($JAVA_HOME) isn't a JDK 17 or later with javac; looking for one."
-fi
-if JDK="$(pick_jdk)"; then
+# Turns what was given to --java-home into a JDK home folder. Besides the home
+# itself it accepts its bin folder, its bin/java, and a macOS .jdk bundle.
+normalise_java_home() {
+    local d="$1"
+    # The shell doesn't expand "~" in --java-home=~/jbr or inside quotes, so do it
+    # here. (The patterns deliberately match a literal tilde.)
+    # shellcheck disable=SC2088
+    case "$d" in
+        "~") d="$HOME" ;;
+        "~/"*) d="$HOME/${d#"~/"}" ;;
+    esac
+    while [ "${#d}" -gt 1 ] && [ "${d%/}" != "$d" ]; do d="${d%/}"; done
+    case "$d" in
+        */bin/java) d="$(dirname "$(dirname "$d")")" ;;
+        */bin) d="$(dirname "$d")" ;;
+    esac
+    if [ ! -x "$d/bin/java" ] && [ -x "$d/Contents/Home/bin/java" ]; then
+        d="$d/Contents/Home"
+    fi
+    printf '%s\n' "$d"
+}
+
+if [ -n "$JAVA_HOME_ARG" ]; then
+    # An explicit choice is used as given, or refused with the reason: never
+    # silently swapped for some other JDK.
+    JDK="$(normalise_java_home "$JAVA_HOME_ARG")"
+    if [ ! -d "$JDK" ]; then
+        die "--java-home: $JDK doesn't exist."
+    elif [ ! -x "$JDK/bin/java" ]; then
+        die "--java-home: $JDK has no bin/java, so it isn't a Java installation."
+    elif [ ! -x "$JDK/bin/javac" ]; then
+        die "--java-home: $JDK is a Java runtime only, without javac. Gradle needs a
+full JDK. On Debian/Ubuntu, the matching openjdk-NN-jdk-headless package adds
+javac to that same folder."
+    elif [ "$(java_major "$JDK")" -lt 17 ]; then
+        die "--java-home: $JDK is Java $(java_major "$JDK"); 17 or later is needed."
+    fi
     export JAVA_HOME="$JDK"
-    say "Using Java $(java_major "$JDK") from $JDK"
+    say "Using Java $(java_major "$JDK") from $JDK (--java-home)"
 else
-    die "No JDK 17 or later was found. Gradle needs a full JDK (with the javac
+    if [ -n "${JAVA_HOME:-}" ] && ! usable_jdk "$JAVA_HOME"; then
+        warn "JAVA_HOME ($JAVA_HOME) isn't a JDK 17 or later with javac; looking for one."
+    fi
+    if JDK="$(pick_jdk)"; then
+        export JAVA_HOME="$JDK"
+        say "Using Java $(java_major "$JDK") from $JDK"
+    else
+        die "No JDK 17 or later was found. Gradle needs a full JDK (with the javac
 compiler), not just a Java runtime.
 $(describe_path_java)
 Either:
-  - point JAVA_HOME at Android Studio's bundled JDK, the \"jbr\" folder inside
-    its install folder (for example: export JAVA_HOME=~/android-studio/jbr), or
-  - install a JDK, for example:
+  - pass Android Studio's bundled JDK, the \"jbr\" folder inside its install
+    folder: scripts/build-app.sh --java-home ~/android-studio/jbr
+  - or install a JDK, for example:
       Debian/Ubuntu:  sudo apt install openjdk-21-jdk-headless
       Fedora:         sudo dnf install java-21-openjdk-devel
       macOS:          brew install openjdk@21"
+    fi
 fi
 
 # --- build ----------------------------------------------------------------- #
