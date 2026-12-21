@@ -1,0 +1,18 @@
+{
+  "id": "oled",
+  "name": "OLED Black",
+  "dark": true,
+  "colors": {
+    "background": "#000000",
+    "surface": "#000000",
+    "surfaceVariant": "#171B22",
+    "onBackground": "#E2E2E9",
+    "onSurfaceVariant": "#BCC0CA",
+    "outline": "#6F737C",
+    "primary": "#A8C8FF",
+    "onPrimary": "#0A305F",
+    "secondary": "#A9B6CC",
+    "onSecondary": "#1B2533",
+    "error": "#FFB4AB"
+  }
+}

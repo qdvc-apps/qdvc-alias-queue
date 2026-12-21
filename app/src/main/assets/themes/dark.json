@@ -1,0 +1,18 @@
+{
+  "id": "dark",
+  "name": "Midnight",
+  "dark": true,
+  "colors": {
+    "background": "#111318",
+    "surface": "#1A1C21",
+    "surfaceVariant": "#2D333E",
+    "onBackground": "#E2E2E9",
+    "onSurfaceVariant": "#C4C6D0",
+    "outline": "#8E9099",
+    "primary": "#A8C8FF",
+    "onPrimary": "#0A305F",
+    "secondary": "#BCC7DC",
+    "onSecondary": "#263141",
+    "error": "#FFB4AB"
+  }
+}

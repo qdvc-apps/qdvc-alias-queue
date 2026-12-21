@@ -1,0 +1,18 @@
+{
+  "id": "light",
+  "name": "Daylight",
+  "dark": false,
+  "colors": {
+    "background": "#F8F9FC",
+    "surface": "#FFFFFF",
+    "surfaceVariant": "#E4E9F2",
+    "onBackground": "#1A1C20",
+    "onSurfaceVariant": "#43474F",
+    "outline": "#C3C7D0",
+    "primary": "#2E5E9E",
+    "onPrimary": "#FFFFFF",
+    "secondary": "#545F71",
+    "onSecondary": "#FFFFFF",
+    "error": "#BA1A1A"
+  }
+}
